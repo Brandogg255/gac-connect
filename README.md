@@ -114,7 +114,7 @@ wrong slide. The CLI and the Home Assistant integration both use it.
 
 | Method | Description |
 |---|---|
-| `climate_on(vin, *, temperature=24.0, minutes=30)` | A/C in Auto at a target (18–32 °C) for 5–60 minutes. |
+| `climate_on(vin, *, temperature=24.0, minutes=30)` | A/C in Auto at a target (18–32 °C) for 5–30 minutes. |
 | `climate_manual_on(vin, *, temperature=24.0, minutes=30, fan_speed=None, blowing_mode=None, cycling_mode=None, compressor=True)` | Manual A/C. `fan_speed` 1–10; `blowing_mode` outlet code; `cycling_mode` 1 recirculate, 2 fresh air; `compressor=False` runs the blower only. Omitted settings are kept. |
 | `climate_set_temperature(vin, temperature)` | Change the target of a running A/C. |
 | `climate_off(vin)` | A/C off. |

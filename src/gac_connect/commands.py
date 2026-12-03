@@ -56,7 +56,8 @@ CATALOG: dict[str, Command] = {c.name: c for c in [
     Command("aircon-off", _p("air_condition/close"), "flat-ops", stable=True, category="climate",
             description="A/C off", ops={"enableAutoMode": 0}),
     # A partial adjustment omits Auto, compressor, blower and airflow fields.
-    # Its acceptance must be verified on the vehicle; never fall back to Auto.
+    # Verified on an Aion UT: that body is refused with "unKnown enableAutoMode"
+    # (code 13101), so this car wants the mode stated; never fall back to Auto.
     Command("aircon-temperature", _p("air_condition/open"), "air-adjust", category="climate",
             description="adjust running A/C temperature without requesting Auto",
             ops={"temperature": 24.0, "temperatureUnit": 0}),
@@ -175,7 +176,12 @@ FRIDGE_MODES = {"refrigerate": 1, "heat": 2, "freeze": 4}
 FRIDGE_OFF_CODE = 3
 FRIDGE_TEMP_RANGE = {"refrigerate": (0.0, 20.0), "heat": (35.0, 50.0), "freeze": (-15.0, -1.0)}   # °C
 FRIDGE_DEFAULT_TEMP = {"refrigerate": 3.0, "heat": 42.0, "freeze": -12.0}
-CLIMATE_MINUTES_RANGE = (5, 60)
+# Minutes for one timed A/C run. The gateway states its bound when asked for a
+# longer run: an Aion UT refuses with "The air conditioner duration range is
+# between [0, 30]" (code 13101). That limit is identifier.duration, in minutes.
+# The car's min/maxAirConditionCurrentDuration fields are a different quantity
+# in seconds (60–3600 on that car), so they must not supply this ceiling.
+CLIMATE_MINUTES_RANGE = (5, 30)
 
 
 def validate_climate(temperature: Any, minutes: Any) -> tuple[float, int]:

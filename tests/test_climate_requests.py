@@ -1,4 +1,4 @@
-"""App start/stop envelopes and temperature adjustments that do not request Auto."""
+"""App start/stop envelopes and temperature adjustments, with and without the mode restated."""
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -11,7 +11,7 @@ PREFIX = "/iov-vehicle-gateway/v1/platform/vehicle/access_gateway"
 ACCEPTED = {"code": 13001, "data": {"sessionId": "climate-request"}}
 
 
-@pytest.mark.parametrize("temperature,minutes", [(18, 5), (22.3, 30), (32, 60)])
+@pytest.mark.parametrize("temperature,minutes", [(18, 5), (22.3, 30), (32, 15)])
 @pytest.mark.parametrize("generic", [False, True])
 def test_start_matches_app_envelope_and_places_duration_in_identifier(temperature, minutes, generic):
     client, http, _ = make_client(Response(), valid=True)
@@ -95,6 +95,49 @@ def test_rejected_temperature_adjustment_never_falls_back_to_an_automatic_start(
     asyncio.run(run())
     client._iov_call.assert_awaited_once()
     assert client._iov_call.await_args.args[1]["operations"] == [{"temperature": 22, "temperatureUnit": 0}]
+    http.post.assert_not_called()
+
+
+@pytest.mark.parametrize("minutes", [4, 31, 45, 60])
+@pytest.mark.parametrize("generic", [False, True])
+def test_duration_beyond_the_vehicle_bound_never_contacts_the_vehicle(minutes, generic):
+    """Asked for 60 minutes an Aion UT answered "The air conditioner duration
+    range is between [0, 30]" (code 13101): the request field is minutes, and
+    the car's own 60–3600 second duration readings do not bound it."""
+    client, http, _ = make_client(Response(), valid=True)
+    client._iov_call = AsyncMock()
+
+    async def run():
+        await client.load()
+        if generic:
+            await client.command("VIN", "aircon-on", currentDuration=minutes)
+        else:
+            await client.climate_on("VIN", minutes=minutes)
+
+    with pytest.raises(ValueError):
+        asyncio.run(run())
+    client._iov_call.assert_not_awaited()
+    http.post.assert_not_called()
+
+
+@pytest.mark.parametrize("automatic,mode", [(True, 1), (False, 0)])
+def test_temperature_adjustment_can_restate_the_mode_it_found(automatic, mode):
+    """An Aion UT answers a mode-less adjustment with "unKnown enableAutoMode"
+    (code 13101), so the caller can repeat the mode the car reports unchanged."""
+    client, http, _ = make_client(Response(), valid=True)
+    client._iov_call = AsyncMock(return_value=ACCEPTED)
+
+    async def run():
+        await client.load()
+        await client.climate_set_temperature("VIN", 22.3, automatic=automatic)
+
+    asyncio.run(run())
+    client._iov_call.assert_awaited_once_with(
+        f"{PREFIX}/air_condition/open",
+        {"identifier": {"vin": "VIN", "grade": 2},
+         "operations": [{"temperature": 22.5, "temperatureUnit": 0, "enableAutoMode": mode}]},
+        sensitive={"vin": "VIN"}, kind="command",
+    )
     http.post.assert_not_called()
 
 

@@ -786,7 +786,7 @@ class GacClient:
         """Run the cabin A/C in auto mode at ``temperature`` °C for ``minutes``.
 
         Raises ``ValueError`` for a non-finite or out-of-range temperature (18–32 °C,
-        rounded to 0.5) or duration (5–60 minutes) before anything is sent.
+        rounded to 0.5) or duration (5–30 minutes) before anything is sent.
         """
         t, m = commands.validate_climate(temperature, minutes)
         return await self.command(vin, "aircon-on", temperature=t, currentDuration=m)
@@ -824,14 +824,23 @@ class GacClient:
     async def climate_off(self, vin: str) -> Any:
         return await self.command(vin, "aircon-off")
 
-    async def climate_set_temperature(self, vin: str, temperature: float) -> Any:
-        """Adjust running A/C without requesting Auto or changing fan/airflow fields.
+    async def climate_set_temperature(self, vin: str, temperature: float, *,
+                                      automatic: bool | None = None) -> Any:
+        """Adjust running A/C without changing fan/airflow fields.
 
+        ``automatic`` restates the mode the car already reports. An Aion UT
+        refuses an adjustment that leaves the mode out with "unKnown
+        enableAutoMode" (code 13101), so pass the car's current mode to keep it;
+        omitting it sends the older partial body, which that car rejects and
+        other models leave unverified.
         This partial operation is best-effort and needs vehicle confirmation.
         It does not send a duration or automatically retry as a full A/C start.
         """
-        target, _ = commands.validate_climate(temperature, 30)
-        return await self.command(vin, "aircon-temperature", temperature=target)
+        target, _ = commands.validate_climate(temperature, commands.CLIMATE_MINUTES_RANGE[1])
+        params: dict[str, Any] = {"temperature": target}
+        if automatic is not None:
+            params["enableAutoMode"] = 1 if automatic else 0
+        return await self.command(vin, "aircon-temperature", **params)
 
     async def set_seat_ventilation(self, vin: str, seat: int, enabled: bool) -> Any:
         """Toggle ventilation without changing seat heating or cabin settings.

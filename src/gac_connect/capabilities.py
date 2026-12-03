@@ -311,7 +311,9 @@ def ranges_from_capabilities(data: Any) -> dict[str, tuple[int, ...]]:
         "cycling_modes": _choices(air, "cyclingModeCapability", _codes("supportCyclingModes")),
         "ac_temperature_range": _choices(air, "temperatureCapability",
                                          _span("minTemperature", "maxTemperature", CLIMATE_TEMP_RANGE)),
-        # In seconds: an Aion UT lists 60–3600, the app's 1–60 minutes.
+        # Reported in seconds: an Aion UT lists 60–3600. This spans how long a run
+        # may already have been going, not what a start request may ask for, so it
+        # is intersected with the request ceiling in CLIMATE_MINUTES_RANGE.
         "ac_minutes_range": _choices(air, "airConditionDurationCapability", _span(
             "minAirConditionCurrentDuration", "maxAirConditionCurrentDuration", CLIMATE_MINUTES_RANGE, per=60)),
         "battery_precondition_modes": _choices(

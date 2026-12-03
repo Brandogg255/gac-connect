@@ -182,7 +182,7 @@ def test_an_aion_ut_capability_list_gives_its_verified_remote_ranges():
     from gac_connect import ranges_from_capabilities
     assert ranges_from_capabilities(_ut_capabilities()) == {
         "fan_speeds": (1, 2, 3, 4, 5, 6, 7), "blowing_modes": (1, 2, 3, 4), "cycling_modes": (1, 2, 3),
-        "ac_temperature_range": (18, 32), "ac_minutes_range": (5, 60), "battery_precondition_modes": (0, 1),
+        "ac_temperature_range": (18, 32), "ac_minutes_range": (5, 30), "battery_precondition_modes": (0, 1),
         "seat_1_ventilation_levels": (1, 2, 3), "seat_2_ventilation_levels": (1, 2, 3),
     }   # the switched-off fridge and rear-seat groups state nothing
 

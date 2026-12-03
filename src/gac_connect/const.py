@@ -131,8 +131,9 @@ DEFAULT_REGION: Final = "AU"
 # accepted and delivered the code. GAC moves this value when it ships a new release, so
 # it is a default only — GacClient(app_version=...) and ``gac login --app-version``
 # advertise whatever the account's own app reports, so an out-of-date default here no
-# longer blocks sign-in.
-APP_VERSION: Final = "2.0.33"
+# longer blocks sign-in. The same header goes on vehicle (IoV) calls, where its effect
+# is not yet measured; it is not a signed field there either (signing.IOV_FIELDS).
+APP_VERSION: Final = "2.0.34"
 MAIN_APP_ID: Final = "app-android"
 IOV_APP_ID: Final = "2"
 # IoV subsystem app id, per profile. GAC International runs the IoV subsystem

@@ -14,7 +14,7 @@ from unittest.mock import Mock
 from gac_connect.client import GacClient
 from gac_connect.const import APP_VERSION
 from gac_connect.limits import Limiter
-from gac_connect.signing import MAIN_FIELDS, sign
+from gac_connect.signing import IOV_FIELDS, MAIN_FIELDS, sign
 from test_offline import _FakeHttp, _FakeResp  # the shared stand-in for the network
 
 # start_captcha builds a Captcha from the reply, so the stand-in puzzle carries a
@@ -93,8 +93,10 @@ def test_the_advertised_version_is_outside_what_the_signature_covers():
 
     This is what makes an out-of-date default recoverable: the gateway reads the
     version in the clear, so changing it needs no re-signing and cannot invalidate a
-    request. If the version ever joined signing.MAIN_FIELDS this test fails, which is
-    the point: at that point an override would silently break every call.
+    request. Both gateways are covered, because the same header rides vehicle calls as
+    well as sign-in. If the version ever joined signing.MAIN_FIELDS or
+    signing.IOV_FIELDS this test fails, which is the point: at that point an override
+    would silently break every call.
     """
     http = Mock()
     client = GacClient("AU", http, limiter=_limiter())
@@ -106,6 +108,14 @@ def test_the_advertised_version_is_outside_what_the_signature_covers():
     assert "fnc-fnc-os-version-type" not in MAIN_FIELDS
     assert sign(base, body, fields=MAIN_FIELDS, hmac_key=client._m.main_hmac) == \
         sign(moved, body, fields=MAIN_FIELDS, hmac_key=client._m.main_hmac)
+
+    # The vehicle gateway signs a different field set, and leaves the version out too.
+    iov_base = {"fnc-app-id": "2", "fnc-request-id": "12345678", "fnc-timestamp": "1794960000000",
+                "fnc-version": "v1", "fnc-fnc-os-version-type": APP_VERSION}
+    assert "fnc-fnc-os-version-type" not in IOV_FIELDS
+    assert sign(iov_base, body, fields=IOV_FIELDS, hmac_key=client._m.iov_hmac) == \
+        sign(dict(iov_base, **{"fnc-fnc-os-version-type": "9.9.9"}), body,
+             fields=IOV_FIELDS, hmac_key=client._m.iov_hmac)
 
 
 def test_a_refused_send_reports_as_a_login_failure_not_a_puzzle_one():
